@@ -1,0 +1,51 @@
+name: byte-bite
+
+services:
+  postgres:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bytebite
+      POSTGRES_USER: bytebite
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    # Published only on loopback so host tools (npm run dev, psql) can reach it; never on 0.0.0.0.
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bytebite -d bytebite"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://bytebite:${POSTGRES_PASSWORD}@postgres:5432/bytebite
+      HOST: 0.0.0.0
+      PORT: 3000
+      PHOTO_DIR: /app/data/photos
+      EXPORT_PATH: /app/export/reviews.json
+      SEED_PATH: /app/export/reviews.json
+    volumes:
+      - photos:/app/data/photos
+      - ${BYTE_BITE_DATA_DIR:-../byte-bite/src/data}:/app/export
+    ports:
+      - "127.0.0.1:3000:3000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  postgres-data:
+  photos:
