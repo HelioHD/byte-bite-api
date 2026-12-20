@@ -54,6 +54,8 @@ export async function buildApp({ config, db, photoStorage, logger = true }: AppD
     if (!reply.hasHeader("cache-control")) reply.header("cache-control", "no-store");
   });
 
+  app.removeContentTypeParser("text/plain");
+
   await app.register(rateLimit, { max: 300, timeWindow: "1 minute" });
   await app.register(cookie);
   await app.register(multipart, {

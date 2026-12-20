@@ -91,6 +91,16 @@ describe("auth guards", () => {
     });
     expect(response.statusCode).toBe(403);
   });
+
+  it("does not parse CORS-simple text/plain bodies", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/reviews",
+      headers: { cookie: await context.adminCookie(), "content-type": "text/plain" },
+      payload: JSON.stringify(validVisited),
+    });
+    expect(response.statusCode).toBe(415);
+  });
 });
 
 describe("reviews CRUD", () => {
